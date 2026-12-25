@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8s-agent
+  labels:
+    app.kubernetes.io/name: k8s-agent
+    app.kubernetes.io/managed-by: kubectl

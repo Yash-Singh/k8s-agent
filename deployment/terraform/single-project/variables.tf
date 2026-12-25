@@ -95,3 +95,72 @@ variable "gke_master_ipv4_cidr_block" {
   description = "Master control plane IPv4 CIDR range for private GKE cluster"
   default     = "172.16.0.0/28"
 }
+
+variable "gke_cluster_name" {
+  type        = string
+  description = "Name of the private GKE cluster"
+  default     = "k8s-agent-private-gke"
+}
+
+variable "gke_node_locations" {
+  type        = list(string)
+  description = "Zones for GKE node pools. Defaults to [<region>-b] for single-zone node cost with a regional HA control plane."
+  default     = []
+}
+
+variable "gke_enable_private_endpoint" {
+  type        = bool
+  description = "When true, disables the public control plane endpoint so API access is VPC-only."
+  default     = false
+}
+
+variable "gke_authorized_networks" {
+  type = list(object({
+    cidr_block   = string
+    display_name = string
+  }))
+  description = "External CIDR blocks authorized to reach the GKE control plane endpoint (override in gitignored vars/local.tfvars)."
+  default     = []
+}
+
+variable "gke_deletion_protection" {
+  type        = bool
+  description = "Whether to enable deletion protection on the GKE cluster (set true for production)."
+  default     = false
+}
+
+variable "gke_machine_type" {
+  type        = string
+  description = "Machine type for the primary GKE node pool"
+  default     = "e2-standard-2"
+}
+
+variable "gke_disk_size_gb" {
+  type        = number
+  description = "Boot disk size in GB for GKE nodes"
+  default     = 50
+}
+
+variable "gke_min_nodes" {
+  type        = number
+  description = "Minimum number of nodes per zone in the primary node pool"
+  default     = 1
+}
+
+variable "gke_max_nodes" {
+  type        = number
+  description = "Maximum number of nodes per zone in the primary node pool"
+  default     = 3
+}
+
+variable "gke_workload_namespace" {
+  type        = string
+  description = "Kubernetes namespace for the Workload Identity-bound ServiceAccount"
+  default     = "k8s-agent"
+}
+
+variable "gke_workload_ksa_name" {
+  type        = string
+  description = "Kubernetes ServiceAccount name bound to the GCP application service account via Workload Identity"
+  default     = "k8s-agent-ksa"
+}
