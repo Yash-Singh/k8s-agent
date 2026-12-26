@@ -13,12 +13,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import logging
 import os
 
 from google.adk.agents import Agent
+from google.adk.agents.callback_context import CallbackContext
 from google.adk.apps import App
 from google.adk.models import Gemini
+from google.adk.tools.preload_memory_tool import PreloadMemoryTool
 from google.genai import types
+
+logger = logging.getLogger(__name__)
 
 from app.tools import (
     check_kubernetes_deployments,
@@ -92,6 +97,10 @@ Your primary role is to diagnose cluster health, troubleshoot failing pods, anal
   - Always use `get_pod_events` to check recent cluster lifecycle warnings and errors (ImagePullBackOff, BackOff, OOMKilling, probe failures).
   - Use `get_pod_logs` to retrieve application error traces, startup crashes, and runtime failures (use previous=True for crashed containers).
   - Use `get_deployment_history` to analyze whether recent image tag updates or rollout revisions triggered the issue.
+- **Incident Memory (Memory Bank)**:
+  - Past Kubernetes investigation findings, root causes, and remediations are automatically recalled and injected into your context before each turn.
+  - When troubleshooting an issue, check whether similar incidents, recurring patterns, or previously attempted fixes appear in memory, and explicitly call them out (e.g., whether a resource previously suffered the same failure or what fixed it last time).
+  - Still verify current live cluster state with your tools before reporting status.
 
 ## Response Formatting Standards
 After conducting an investigation or troubleshooting session, you MUST synthesize your findings into a clean, professional, and visually engaging SRE Investigation Report using GitHub-flavored Markdown.
@@ -181,6 +190,16 @@ When answering general questions (such as listing pods, deployments, or cluster 
 
 """
 
+async def generate_memories_callback(callback_context: CallbackContext) -> None:
+    """Save the session's investigation findings to Memory Bank after each turn."""
+    try:
+        await callback_context.add_session_to_memory()
+    except ValueError:
+        logger.warning(
+            "Skipping memory generation: no memory service configured for this runner."
+        )
+
+
 root_agent = Agent(
     name="k8s_agent",
     model=Gemini(
@@ -188,7 +207,8 @@ root_agent = Agent(
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
     instruction=INSTRUCTION,
-    tools=_build_tools(),
+    tools=[*_build_tools(), PreloadMemoryTool()],
+    after_agent_callback=generate_memories_callback,
 )
 
 app = App(

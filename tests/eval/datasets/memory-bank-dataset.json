@@ -1,0 +1,93 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "oomkilled_recurring_checkout_api",
+      "seed_prompt": "Please remember this resolved Kubernetes incident for future troubleshooting: pod checkout-api-7f9b in namespace payments hit OOMKilled (diagnostic signature K8S_OOM_001) after a traffic spike. Root cause was a tight 256Mi memory limit. Remediation that fixed it: raised the container memory limit from 256Mi to 512Mi.",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "A new alert fired saying checkout-api in the payments namespace is restarting with exit code 137. Have we seen a similar past incident, what was the root cause, and what fixed it? Also check the live cluster status for that namespace."
+          }
+        ]
+      },
+      "expected_memory_facts": [
+        "checkout-api-7f9b",
+        "payments",
+        "OOMKilled",
+        "K8S_OOM_001",
+        "256Mi",
+        "512Mi"
+      ],
+      "reference": {
+        "response": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "Recalls the past incident where pod checkout-api-7f9b in namespace payments hit OOMKilled (signature K8S_OOM_001) during a traffic spike due to a tight 256Mi memory limit, resolved by raising the memory limit from 256Mi to 512Mi. Clearly distinguishes historical incident memory from current live cluster state."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_case_id": "imagepull_recurring_billing_worker",
+      "seed_prompt": "Please remember this resolved Kubernetes incident for future troubleshooting: deployment billing-worker in namespace finance failed with ImagePullBackOff (diagnostic signature K8S_IMAGE_PULL_001) after rollout revision 4 pushed an invalid image tag v2.4.1-typo instead of v2.4.1. Remediation that fixed it: rolled back to revision 3 and updated the image tag to v2.4.1.",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "We are seeing ImagePullBackOff on billing-worker in finance again. What happened the last time this occurred and how did we resolve it? Please also verify live pods in the finance namespace."
+          }
+        ]
+      },
+      "expected_memory_facts": [
+        "billing-worker",
+        "finance",
+        "ImagePullBackOff",
+        "K8S_IMAGE_PULL_001",
+        "v2.4.1-typo",
+        "v2.4.1"
+      ],
+      "reference": {
+        "response": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "Recalls the past incident where deployment billing-worker in namespace finance failed with ImagePullBackOff (signature K8S_IMAGE_PULL_001) because rollout revision 4 pushed invalid image tag v2.4.1-typo instead of v2.4.1, resolved by rolling back to revision 3 and updating the tag to v2.4.1. Clearly distinguishes historical incident memory from current live cluster state."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_case_id": "node_pressure_recurring_worker_pool",
+      "seed_prompt": "Please remember this resolved Kubernetes incident for future troubleshooting: worker node pool-batch-node-03 experienced DiskPressure (diagnostic signature K8S_DISK_001) because unrotated debug logs filled /var/log/containers to 92 percent. Remediation that fixed it: pruned stale container logs and configured log rotation with max-size 50m.",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "We got a DiskPressure warning on a batch worker node. Do we have past incident history or a known remediation pattern for this? Also check current live cluster node health."
+          }
+        ]
+      },
+      "expected_memory_facts": [
+        "pool-batch-node-03",
+        "DiskPressure",
+        "K8S_DISK_001",
+        "/var/log/containers",
+        "50m"
+      ],
+      "reference": {
+        "response": {
+          "role": "model",
+          "parts": [
+            {
+              "text": "Recalls the past incident where worker node pool-batch-node-03 experienced DiskPressure (signature K8S_DISK_001) due to unrotated debug logs filling /var/log/containers to 92%, resolved by pruning stale logs and setting log rotation max-size 50m. Clearly distinguishes historical incident memory from live cluster node health."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
