@@ -13,6 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
+
 from google.adk.agents import Agent
 from google.adk.apps import App
 from google.adk.models import Gemini
@@ -28,6 +30,55 @@ from app.tools import (
 )
 
 MODEL = "gemini-3.8-flash"
+
+_MCP_TOOL_NAMES = [
+    "inspect_kubernetes_pods",
+    "check_kubernetes_deployments",
+    "get_nodes_info",
+    "get_pod_logs",
+    "get_pod_events",
+    "get_deployment_history",
+]
+
+
+def _mcp_headers(_ctx) -> dict[str, str]:
+    """Provide Bearer auth header dynamically from MCP_API_KEY."""
+    api_key = os.getenv("MCP_API_KEY", "").strip()
+    if not api_key:
+        return {}
+    return {"Authorization": f"Bearer {api_key}"}
+
+
+def _build_tools() -> list:
+    """Use remote GKE MCP server when MCP_SERVER_URL is set, else local tools."""
+    raw_url = os.getenv("MCP_SERVER_URL", "").strip()
+    if not raw_url:
+        return [
+            inspect_kubernetes_pods,
+            check_kubernetes_deployments,
+            get_nodes_info,
+            get_pod_logs,
+            get_pod_events,
+            get_deployment_history,
+        ]
+
+    from google.adk.tools.mcp_tool import McpToolset, StreamableHTTPConnectionParams
+
+    mcp_url = raw_url.rstrip("/")
+    if not mcp_url.endswith("/mcp"):
+        mcp_url = f"{mcp_url}/mcp"
+
+    return [
+        McpToolset(
+            connection_params=StreamableHTTPConnectionParams(
+                url=mcp_url,
+                timeout=15.0,
+                sse_read_timeout=60.0,
+            ),
+            header_provider=_mcp_headers,
+            tool_filter=_MCP_TOOL_NAMES,
+        )
+    ]
 
 INSTRUCTION = """\
 You are an expert Kubernetes cluster investigation and Site Reliability Engineering (SRE) agent.
@@ -137,14 +188,7 @@ root_agent = Agent(
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
     instruction=INSTRUCTION,
-    tools=[
-        inspect_kubernetes_pods,
-        check_kubernetes_deployments,
-        get_nodes_info,
-        get_pod_logs,
-        get_pod_events,
-        get_deployment_history,
-    ],
+    tools=_build_tools(),
 )
 
 app = App(

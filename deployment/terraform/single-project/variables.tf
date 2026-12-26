@@ -164,3 +164,9 @@ variable "gke_workload_ksa_name" {
   description = "Kubernetes ServiceAccount name bound to the GCP application service account via Workload Identity"
   default     = "k8s-agent-ksa"
 }
+
+variable "agent_framework" {
+  description = "Framework label on the Agent Runtime deployment. The Google Cloud console reads it to pick a playground; override it when the container is not an ADK app."
+  type        = string
+  default     = "google-adk"
+}

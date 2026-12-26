@@ -219,6 +219,9 @@ credentials*.json
 # Local documentation / iteration logs
 walkthrough.md
 
+# Local deployment metadata (contains project number and engine ID)
+deployment_metadata.json
+
 # Eval traces and grade results artifacts
 artifacts/
 
