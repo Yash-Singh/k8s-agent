@@ -15,10 +15,17 @@
 
 """Kubernetes cluster investigation tools for ADK agent."""
 
+from contextvars import ContextVar
 from typing import TypedDict
 
 from kubernetes import client, config
 from kubernetes.client.exceptions import ApiException
+
+# Per-request Kubernetes user to impersonate (set by the MCP server after
+# verifying the caller's SPIFFE-backed OIDC token).
+IMPERSONATE_USER_VAR: ContextVar[str | None] = ContextVar(
+    "impersonate_user", default=None
+)
 
 
 class RolloutRevision(TypedDict):
@@ -37,16 +44,27 @@ def _get_k8s_apis() -> tuple[client.CoreV1Api, client.AppsV1Api]:
     """Initialize and return Kubernetes CoreV1Api and AppsV1Api clients.
 
     Tries in-cluster configuration first (for pods/deployments),
-    then falls back to local kubeconfig.
+    then falls back to local kubeconfig. When IMPERSONATE_USER_VAR is set,
+    uses a fresh per-call ApiClient carrying the Impersonate-User header so
+    Kubernetes RBAC and audit logs evaluate the verified caller identity.
     """
+    cfg = client.Configuration()
     try:
-        config.load_incluster_config()
+        config.load_incluster_config(client_configuration=cfg)
     except config.ConfigException:
         try:
-            config.load_kube_config()
+            config.load_kube_config(client_configuration=cfg)
         except config.ConfigException as e:
             raise RuntimeError(f"Unable to load Kubernetes configuration: {e}")
-    return client.CoreV1Api(), client.AppsV1Api()
+
+    api_client = client.ApiClient(configuration=cfg)
+    impersonate_user = IMPERSONATE_USER_VAR.get()
+    if impersonate_user:
+        api_client.set_default_header("Impersonate-User", impersonate_user)
+
+    return client.CoreV1Api(api_client=api_client), client.AppsV1Api(
+        api_client=api_client
+    )
 
 
 def get_pod_logs(

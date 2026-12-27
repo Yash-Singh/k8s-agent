@@ -37,12 +37,12 @@ resource "google_secret_manager_secret_version" "mcp_api_key" {
   secret_data = random_password.mcp_api_key.result
 }
 
-# Allow Agent Runtime runtime SA and platform SA to read the secret at deploy/runtime
-resource "google_secret_manager_secret_iam_member" "app_sa_mcp_secret" {
+# Allow the agent's SPIFFE Agent Identity and platform service agents to read the MCP secret
+resource "google_secret_manager_secret_iam_member" "agent_identity_mcp_secret" {
   project   = var.project_id
   secret_id = google_secret_manager_secret.mcp_api_key.secret_id
   role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.app_sa.email}"
+  member    = "principal://${google_vertex_ai_reasoning_engine.app.spec[0].effective_identity}"
 }
 
 resource "google_secret_manager_secret_iam_member" "vertex_sa_mcp_secret" {

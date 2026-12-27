@@ -46,12 +46,30 @@ _MCP_TOOL_NAMES = [
 ]
 
 
+def _mcp_audience(mcp_url: str) -> str:
+    """Resolve the OIDC token audience (explicit MCP_AUTH_AUDIENCE or root URL)."""
+    explicit = os.getenv("MCP_AUTH_AUDIENCE", "").strip()
+    if explicit:
+        return explicit
+    return mcp_url.removesuffix("/mcp").rstrip("/")
+
+
+def _fetch_spiffe_id_token(audience: str) -> str:
+    """Mint a short-lived Google OIDC ID token asserting the agent's SPIFFE identity."""
+    from google.auth.transport.requests import Request
+    from google.oauth2 import id_token
+
+    return id_token.fetch_id_token(Request(), audience)
+
+
 def _mcp_headers(_ctx) -> dict[str, str]:
-    """Provide Bearer auth header dynamically from MCP_API_KEY."""
-    api_key = os.getenv("MCP_API_KEY", "").strip()
-    if not api_key:
+    """Attach a fresh SPIFFE-backed OIDC ID token on every MCP request."""
+    raw_url = os.getenv("MCP_SERVER_URL", "").strip()
+    if not raw_url:
         return {}
-    return {"Authorization": f"Bearer {api_key}"}
+    audience = _mcp_audience(raw_url.rstrip("/"))
+    token = _fetch_spiffe_id_token(audience)
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _build_tools() -> list:

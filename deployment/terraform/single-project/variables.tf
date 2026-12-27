@@ -36,15 +36,17 @@ variable "telemetry_logs_filter" {
 }
 
 variable "app_sa_roles" {
-  description = "List of roles to assign to the application service account"
+  description = "Least-privilege IAM roles assigned to the Agent Runtime SPIFFE Agent Identity"
   type        = list(string)
   default = [
-
     "roles/aiplatform.user",
     "roles/logging.logWriter",
+    "roles/monitoring.metricWriter",
     "roles/cloudtrace.agent",
-    "roles/storage.admin",
+    "roles/telemetry.writer",
     "roles/serviceusage.serviceUsageConsumer",
+    "roles/browser",
+    "roles/cloudapiregistry.viewer",
   ]
 }
 

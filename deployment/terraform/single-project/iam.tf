@@ -43,8 +43,8 @@ resource "google_service_account" "app_sa" {
   depends_on   = [resource.google_project_service.services]
 }
 
-# Grant application SA the required permissions to run the application
-resource "google_project_iam_member" "app_sa_roles" {
+# Grant least-privilege runtime permissions directly to the agent's SPIFFE Agent Identity
+resource "google_project_iam_member" "agent_identity_roles" {
   for_each = {
     for pair in setproduct(keys(local.project_ids), var.app_sa_roles) :
     join(",", pair) => {
@@ -55,7 +55,7 @@ resource "google_project_iam_member" "app_sa_roles" {
 
   project    = each.value.project
   role       = each.value.role
-  member     = "serviceAccount:${google_service_account.app_sa.email}"
+  member     = "principal://${google_vertex_ai_reasoning_engine.app.spec[0].effective_identity}"
   depends_on = [resource.google_project_service.services]
 }
 
@@ -69,6 +69,22 @@ resource "google_project_iam_member" "vertex_ai_sa_permissions" {
   project    = var.project_id
   role       = each.value
   member     = google_project_service_identity.vertex_sa.member
+  depends_on = [resource.google_project_service.services]
+}
+
+# Enable GKE Kubernetes API Data Access audit logs so read-only calls (list/get)
+# and impersonated SPIFFE identities are recorded in Cloud Logging.
+resource "google_project_iam_audit_config" "gke_data_access_audit" {
+  project = var.project_id
+  service = "container.googleapis.com"
+
+  audit_log_config {
+    log_type = "ADMIN_READ"
+  }
+  audit_log_config {
+    log_type = "DATA_READ"
+  }
+
   depends_on = [resource.google_project_service.services]
 }
 

@@ -20,6 +20,7 @@ WORKDIR /code
 RUN pip install --no-cache-dir \
     "mcp>=1.20.0,<2.0.0" \
     "kubernetes>=31.0.0,<37.0.0" \
+    "google-auth>=2.35.0,<3.0.0" \
     "uvicorn>=0.34.0,<1.0.0"
 
 # Copy only app/tools.py with an empty app/__init__.py to avoid importing ADK

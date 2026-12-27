@@ -27,11 +27,10 @@ spec:
           env:
             - name: PORT
               value: "8080"
-            - name: MCP_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: k8s-mcp-auth
-                  key: api-key
+            - name: MCP_EXPECTED_AUDIENCE
+              value: "${MCP_EXPECTED_AUDIENCE}"
+            - name: ALLOWED_SPIFFE_IDS
+              value: "${SPIFFE_USER}"
           resources:
             requests:
               cpu: "100m"
