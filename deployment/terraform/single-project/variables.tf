@@ -172,3 +172,9 @@ variable "agent_framework" {
   type        = string
   default     = "google-adk"
 }
+
+variable "agent_spiffe_uri" {
+  description = "Existing Agent Runtime SPIFFE URI (spiffe://...) targeted by Agent Gateway AuthzPolicies (set in gitignored vars/local.tfvars)"
+  type        = string
+  default     = ""
+}
