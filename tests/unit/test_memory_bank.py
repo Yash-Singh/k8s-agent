@@ -29,7 +29,11 @@ from app.app_utils.memory_config import memory_bank_config
 
 def test_agent_has_memory_wired() -> None:
     assert any(isinstance(tool, PreloadMemoryTool) for tool in root_agent.tools)
-    assert root_agent.after_agent_callback is generate_memories_callback
+    callbacks = root_agent.after_agent_callback
+    if isinstance(callbacks, list):
+        assert generate_memories_callback in callbacks
+    else:
+        assert callbacks is generate_memories_callback
 
 
 def test_memory_bank_config_topics() -> None:

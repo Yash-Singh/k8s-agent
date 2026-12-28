@@ -215,6 +215,38 @@ resource "google_network_security_authz_policy" "k8s_investigator_allow_gcp_tele
   depends_on = [google_network_security_authz_policy.k8s_investigator_allow_gcp_apis]
 }
 
+# Allow egress to Cloud Storage endpoints for GenAI completion uploads (prompt-response telemetry).
+resource "google_network_security_authz_policy" "k8s_investigator_allow_gcp_storage" {
+  provider       = google-beta
+  project        = var.project_id
+  location       = var.region
+  name           = "k8s-investigator-allow-gcp-storage"
+  description    = "Allow egress from k8s-investigator-gateway to Cloud Storage for telemetry completion uploads"
+  policy_profile = "REQUEST_AUTHZ"
+  action         = "ALLOW"
+
+  target {
+    resources = [
+      google_network_services_agent_gateway.k8s_investigator.id,
+    ]
+  }
+
+  http_rules {
+    to {
+      operations {
+        hosts {
+          prefix = "storage.googleapis.com"
+        }
+        hosts {
+          prefix = "storage.mtls.googleapis.com"
+        }
+      }
+    }
+  }
+
+  depends_on = [google_network_security_authz_policy.k8s_investigator_allow_gcp_apis]
+}
+
 output "agent_gateway_allow_policy_id" {
   description = "Resource ID of the least-privilege ALLOW AuthzPolicy"
   value       = google_network_security_authz_policy.k8s_investigator_allow_readonly.id

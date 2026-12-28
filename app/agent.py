@@ -25,6 +25,12 @@ from google.genai import types
 
 logger = logging.getLogger(__name__)
 
+from app.app_utils.investigation_metrics import (
+    after_model_metrics_callback,
+    after_tool_metrics_callback,
+    before_investigation_callback,
+    record_investigation_metrics_callback,
+)
 from app.tools import (
     check_kubernetes_deployments,
     get_deployment_history,
@@ -226,7 +232,13 @@ root_agent = Agent(
     ),
     instruction=INSTRUCTION,
     tools=[*_build_tools(), PreloadMemoryTool()],
-    after_agent_callback=generate_memories_callback,
+    before_agent_callback=before_investigation_callback,
+    after_model_callback=after_model_metrics_callback,
+    after_tool_callback=after_tool_metrics_callback,
+    after_agent_callback=[
+        record_investigation_metrics_callback,
+        generate_memories_callback,
+    ],
 )
 
 app = App(

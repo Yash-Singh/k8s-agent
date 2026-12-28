@@ -17,7 +17,7 @@ resource "google_network_services_agent_gateway" "k8s_investigator" {
   provider    = google-beta
   project     = var.project_id
   location    = var.region
-  name        = "k8s-investigator-gateway"
+  name        = "k8s-investigator-gateway-v2"
   description = "Google-managed egress Agent Gateway governing outbound agent traffic"
 
   google_managed {
@@ -28,7 +28,7 @@ resource "google_network_services_agent_gateway" "k8s_investigator" {
 }
 
 output "agent_gateway_id" {
-  description = "Full resource name of the k8s-investigator-gateway Agent Gateway"
+  description = "Full resource name of the k8s-investigator-gateway-v2 Agent Gateway"
   value       = google_network_services_agent_gateway.k8s_investigator.id
 }
 

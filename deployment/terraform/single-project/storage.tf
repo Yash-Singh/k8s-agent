@@ -26,3 +26,12 @@ resource "google_storage_bucket" "logs_data_bucket" {
 
   depends_on = [resource.google_project_service.services]
 }
+
+# Least-privilege bucket-scoped grant allowing the Agent Runtime SPIFFE identity
+# to upload OpenTelemetry GenAI completion logs to GCS (no project-wide storage.admin).
+resource "google_storage_bucket_iam_member" "agent_identity_logs_writer" {
+  count  = var.agent_spiffe_uri != "" ? 1 : 0
+  bucket = google_storage_bucket.logs_data_bucket.name
+  role   = "roles/storage.objectCreator"
+  member = "principal://${trimprefix(var.agent_spiffe_uri, "spiffe://")}"
+}

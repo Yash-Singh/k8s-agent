@@ -178,3 +178,21 @@ variable "agent_spiffe_uri" {
   type        = string
   default     = ""
 }
+
+variable "investigation_token_budget" {
+  description = "Alert threshold for total tokens consumed per Kubernetes investigation run (p95)"
+  type        = number
+  default     = 50000
+}
+
+variable "investigation_duration_budget_s" {
+  description = "Alert threshold for end-to-end duration in seconds per Kubernetes investigation run (p95)"
+  type        = number
+  default     = 60
+}
+
+variable "monitoring_notification_channels" {
+  description = "Optional list of Cloud Monitoring notification channel resource names for investigation budget alerts"
+  type        = list(string)
+  default     = []
+}
